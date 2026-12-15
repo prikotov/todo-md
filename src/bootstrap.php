@@ -365,13 +365,20 @@ function cli_history(array $args): void
         exit(1);
     }
 
+    $thinking = $parsed['opts']['thinking'] ?? null;
+    if ($thinking === null || trim($thinking) === '') {
+        fwrite(STDERR, "Error: --thinking=<уровень> is required (e.g. high).\n");
+        echo historyHelp();
+        exit(1);
+    }
+
     try {
         $root = Board::resolveRoot($parsed['opts']['root'] ?? (getcwd() ?: '.'));
         echo Board::appendHistory($root, $id, $change, [
             'role'     => trim($role),
             'agent'    => trim($agent),
             'model'    => trim($model),
-            'thinking' => $parsed['opts']['thinking'] ?? null,
+            'thinking' => trim($thinking),
         ]) . PHP_EOL;
         exit(0);
     } catch (BoardException $e) {
@@ -390,8 +397,9 @@ Usage:
 
 The date is set by the CLI clock in the DATES.md lifecycle format
 (`YYYY-MM-DD HH:MM:SS (unix_ts)`); the row is added after the last row of
-the change history table. History records who did the work and on which
-model — `--model` is required. The file is validated before the write — an
+the change history table. History records who did the work, on which model
+and at which thinking level — `--model` and `--thinking` are required.
+The file is validated before the write — an
 invalid file is left unchanged. The change text must not
 contain `|` or line breaks.
 
@@ -400,7 +408,8 @@ Options:
   --agent=<агент>    Tool id of the participant (required), e.g. pi, codex-cli.
   --model=<id>       Model of the participant (required), e.g. glm-5.3-flash;
                      appends `@модель`.
-  --thinking=<lvl>   Thinking level after --model (e.g. high); requires --model.
+  --thinking=<lvl>   Thinking level of the participant (required), e.g. high;
+                     appends `~уровень` after the model.
   --help             Show this help.
 
 TXT;
