@@ -72,7 +72,7 @@ test('history: appends row after the last table row', function (): void {
     );
 });
 
-test('history: role with model is kept as-is, thinking requires model', function (): void {
+test('history: role with model is kept as-is, thinking without model is rejected', function (): void {
     $root = Fixture::board([
         'todo/TASK-hist-m1.todo.md' => Fixture::taskFile('TASK-hist-m1', 'M1'),
     ]);
@@ -85,11 +85,26 @@ test('history: role with model is kept as-is, thinking requires model', function
     [$code, , $err] = Fixture::runBin('todo-md', [
         'history', 'TASK-hist-m1', 'Ещё правка', '--role=Аналитик', '--agent=pi', '--thinking=high', '--root=' . $root,
     ]);
-    expectEquals(1, $code, 'thinking without model must fail');
-    expectContains('--thinking requires --model', $err, 'withModel error surfaced');
+    expectEquals(1, $code, 'thinking without model must fail at the CLI');
+    expectContains('--model=<модель> is required', $err, 'CLI requires model before thinking handling');
 });
 
 // ── Input validation ─────────────────────────────────────────────────────────
+
+test('history: --model is required', function (): void {
+    $root = Fixture::board([
+        'todo/TASK-hist-m2.todo.md' => Fixture::taskFile('TASK-hist-m2', 'M2'),
+    ]);
+    $file = "$root/todo/TASK-hist-m2.todo.md";
+    $before = (string) file_get_contents($file);
+
+    [$code, , $err] = Fixture::runBin('todo-md', [
+        'history', 'TASK-hist-m2', 'Правка постановки', '--role=Аналитик', '--agent=pi', '--root=' . $root,
+    ]);
+    expectEquals(1, $code, 'missing --model must fail');
+    expectContains('--model=<модель> is required', $err, 'error names the missing flag');
+    expectEquals($before, (string) file_get_contents($file), 'file is unchanged on refusal');
+});
 
 test('history: --role and --agent are required', function (): void {
     $root = Fixture::board([
@@ -122,7 +137,7 @@ test('history: pipe character in text is an error', function (): void {
     $before = file_get_contents($file);
 
     [$code, , $err] = Fixture::runBin('todo-md', [
-        'history', 'TASK-hist-p1', 'a | b', '--role=Test', '--agent=pi', '--root=' . $root,
+        'history', 'TASK-hist-p1', 'a | b', '--role=Test', '--agent=pi', '--model=glm-5.3-flash', '--root=' . $root,
     ]);
     expectEquals(1, $code, 'pipe in text must fail');
     expectContains('|', $err, 'pipe error');
@@ -137,14 +152,14 @@ test('history: line breaks in text are an error', function (): void {
     $before = file_get_contents($file);
 
     [$code, , $err] = Fixture::runBin('todo-md', [
-        'history', 'TASK-hist-nl', "two\nlines", '--role=Test', '--agent=pi', '--root=' . $root,
+        'history', 'TASK-hist-nl', "two\nlines", '--role=Test', '--agent=pi', '--model=glm-5.3-flash', '--root=' . $root,
     ]);
     expectEquals(1, $code, 'newline in text must fail');
     expectContains('line break', $err, 'newline error');
     expectEquals($before, file_get_contents($file), 'file untouched');
 
     [$code] = Fixture::runBin('todo-md', [
-        'history', 'TASK-hist-nl', "two\rlines", '--role=Test', '--agent=pi', '--root=' . $root,
+        'history', 'TASK-hist-nl', "two\rlines", '--role=Test', '--agent=pi', '--model=glm-5.3-flash', '--root=' . $root,
     ]);
     expectEquals(1, $code, 'carriage return in text must fail');
     expectEquals($before, file_get_contents($file), 'file untouched');
@@ -154,10 +169,10 @@ test('history: empty text, role or agent are errors', function (): void {
     $root = Fixture::board([
         'todo/TASK-hist-e1.todo.md' => Fixture::taskFile('TASK-hist-e1', 'E1'),
     ]);
-    [$code] = Fixture::runBin('todo-md', ['history', 'TASK-hist-e1', '   ', '--role=Test', '--agent=pi', '--root=' . $root]);
+    [$code] = Fixture::runBin('todo-md', ['history', 'TASK-hist-e1', '   ', '--role=Test', '--agent=pi', '--model=glm-5.3-flash', '--root=' . $root]);
     expectEquals(1, $code, 'empty text must fail');
 
-    [$code] = Fixture::runBin('todo-md', ['history', 'TASK-hist-e1', 'Правка', '--role=  ', '--agent=pi', '--root=' . $root]);
+    [$code] = Fixture::runBin('todo-md', ['history', 'TASK-hist-e1', 'Правка', '--role=  ', '--agent=pi', '--model=glm-5.3-flash', '--root=' . $root]);
     expectEquals(1, $code, 'empty role must fail');
 
     [$code] = Fixture::runBin('todo-md', ['history', 'TASK-hist-e1', 'Правка', '--role=Test', '--agent= ', '--root=' . $root]);
@@ -169,7 +184,7 @@ test('history: empty text, role or agent are errors', function (): void {
 test('history: unknown task ID fails', function (): void {
     $root = Fixture::board([]);
     [$code, , $err] = Fixture::runBin('todo-md', [
-        'history', 'TASK-ghost', 'Правка', '--role=Test', '--agent=pi', '--root=' . $root,
+        'history', 'TASK-ghost', 'Правка', '--role=Test', '--agent=pi', '--model=glm-5.3-flash', '--root=' . $root,
     ]);
     expectEquals(1, $code, 'unknown ID must fail');
     expectContains('not found', $err, 'not-found error');
@@ -183,7 +198,7 @@ test('history: missing change history section is an error', function (): void {
     $before = file_get_contents($file);
 
     [$code, , $err] = Fixture::runBin('todo-md', [
-        'history', 'TASK-hist-nosec', 'Правка', '--role=Test', '--agent=pi', '--root=' . $root,
+        'history', 'TASK-hist-nosec', 'Правка', '--role=Test', '--agent=pi', '--model=glm-5.3-flash', '--root=' . $root,
     ]);
     expectEquals(1, $code, 'missing history section must fail');
     expectContains('Change History', $err, 'section error');
@@ -199,7 +214,7 @@ test('history: CRLF file keeps the newline style', function (): void {
     $file = "$root/todo/TASK-hist-crlf.todo.md";
 
     [$code, , $err] = Fixture::runBin('todo-md', [
-        'history', 'TASK-hist-crlf', 'Правка постановки', '--role=Test', '--agent=pi', '--root=' . $root,
+        'history', 'TASK-hist-crlf', 'Правка постановки', '--role=Test', '--agent=pi', '--model=glm-5.3-flash', '--root=' . $root,
     ]);
     expectEquals(0, $code, "CRLF append should succeed\n$err");
 
@@ -217,7 +232,7 @@ test('history: invalid file is rejected without changes', function (): void {
     $before = file_get_contents($file);
 
     [$code, , $err] = Fixture::runBin('todo-md', [
-        'history', 'TASK-hist-rb', 'Правка', '--role=Test', '--agent=pi', '--root=' . $root,
+        'history', 'TASK-hist-rb', 'Правка', '--role=Test', '--agent=pi', '--model=glm-5.3-flash', '--root=' . $root,
     ]);
     expectEquals(1, $code, 'invalid file must be rejected');
     expectContains('validation errors', $err, 'pre-validation error');
@@ -234,7 +249,7 @@ test('history: appends after the last row, not at section end', function (): voi
     $file = "$root/todo/TASK-hist-pos.todo.md";
 
     [$code, , $err] = Fixture::runBin('todo-md', [
-        'history', 'TASK-hist-pos', 'Вторая правка', '--role=Test', '--agent=pi', '--root=' . $root,
+        'history', 'TASK-hist-pos', 'Вторая правка', '--role=Test', '--agent=pi', '--model=glm-5.3-flash', '--root=' . $root,
     ]);
     expectEquals(0, $code, "append should succeed\n$err");
 

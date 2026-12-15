@@ -1,0 +1,76 @@
+---
+type: fix
+created: 2026-12-15 14:23:33 (1797344613)
+due: 
+started: 2026-12-15 14:23:33 (1797344613)
+completed: 
+cancelled: 
+value: V2
+complexity: C2
+priority: P2
+cost_plan: 
+cost_fact: 
+depends_on: 
+epic: 
+author: Тимлид Алекс (pi@glm-5.3-flash~high)
+assignee: Тимлид Алекс (pi@glm-5.3-flash~high)
+consultants: []
+reviewer: 
+approver: 
+informed: []
+branch: 
+pr: 
+status: in_progress
+---
+
+# TASK-require-model-in-history: history: модель участника обязательна
+
+## 0. Простое описание (Human Brief)
+
+### Проблема простыми словами (Problem)
+- (заполнить)
+
+### Варианты или путь решения (Solution Sketch)
+- (заполнить)
+
+### Ожидаемый результат (Expected Result)
+- (заполнить)
+
+## 1. Концепция и Цель (Concept and Goal)
+
+### История (User Story)
+> (заполнить)
+
+### Цель по SMART (Goal)
+- (заполнить)
+
+## 2. Контекст и Границы (Context and Scope)
+
+## 3. Требования, MoSCoW (Requirements)
+### 🔴 Обязательно (Must Have)
+- [ ] (заполнить)
+### ⚫ Won't Have (Не будем делать)
+- (заполнить)
+
+## 4. План реализации (Implementation Plan)
+1. [ ] (заполнить)
+
+## 5. Критерии приёмки (Definition of Done)
+- [ ] (заполнить)
+
+## 6. Самопроверка (Verification)
+```bash
+php vendor/bin/todo-md validate
+```
+
+## 7. Риски и зависимости (Risks and Dependencies)
+- (заполнить)
+
+## 8. Источники (Sources)
+
+## 9. Комментарии (Comments)
+
+## История изменений (Change History)
+| Дата | Автор | Изменение |
+| :--- | :--- | :--- |
+| 2026-12-15 14:23:33 (1797344613) | Тимлид Алекс (pi@glm-5.3-flash~high) | Создание задачи |

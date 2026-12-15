@@ -358,12 +358,19 @@ function cli_history(array $args): void
         exit(1);
     }
 
+    $model = $parsed['opts']['model'] ?? null;
+    if ($model === null || trim($model) === '') {
+        fwrite(STDERR, "Error: --model=<модель> is required (e.g. glm-5.3-flash) — history records who did the work and on which model.\n");
+        echo historyHelp();
+        exit(1);
+    }
+
     try {
         $root = Board::resolveRoot($parsed['opts']['root'] ?? (getcwd() ?: '.'));
         echo Board::appendHistory($root, $id, $change, [
             'role'     => trim($role),
             'agent'    => trim($agent),
-            'model'    => $parsed['opts']['model'] ?? null,
+            'model'    => trim($model),
             'thinking' => $parsed['opts']['thinking'] ?? null,
         ]) . PHP_EOL;
         exit(0);
@@ -383,15 +390,16 @@ Usage:
 
 The date is set by the CLI clock in the DATES.md lifecycle format
 (`YYYY-MM-DD HH:MM:SS (unix_ts)`); the row is added after the last row of
-the change history table. The file is validated before the write — an
+the change history table. History records who did the work and on which
+model — `--model` is required. The file is validated before the write — an
 invalid file is left unchanged. The change text must not
 contain `|` or line breaks.
 
 Options:
   --role=<роль>      Role of the participant (required), e.g. "Разработчик".
   --agent=<агент>    Tool id of the participant (required), e.g. pi, codex-cli.
-  --model=<id>       Model for the participant (e.g. glm-5.3-flash); appends
-                     `@модель`.
+  --model=<id>       Model of the participant (required), e.g. glm-5.3-flash;
+                     appends `@модель`.
   --thinking=<lvl>   Thinking level after --model (e.g. high); requires --model.
   --help             Show this help.
 
