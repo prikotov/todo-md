@@ -15,7 +15,7 @@ epic:
 author: Тимлид Алекс (pi@glm-5.3-flash~high)
 assignee: Тимлид Алекс (pi@glm-5.3-flash~high)
 consultants: []
-reviewer: Ревьювер Бэка Пуаро (pi@deepseek-v4.1-flash-1017~max)
+reviewer: 
 approver: 
 informed: []
 branch: 
