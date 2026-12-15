@@ -3,7 +3,7 @@ type: fix
 created: 2026-12-15 14:23:33 (1797344613)
 due: 
 started: 2026-12-15 14:23:33 (1797344613)
-completed: 
+completed: 2026-12-15 14:28:34 (1797344914)
 cancelled: 
 value: V2
 complexity: C2
@@ -15,12 +15,12 @@ epic:
 author: Тимлид Алекс (pi@glm-5.3-flash~high)
 assignee: Тимлид Алекс (pi@glm-5.3-flash~high)
 consultants: []
-reviewer: 
+reviewer: Ревьювер Бэка Пуаро (pi@deepseek-v4.1-flash-1017~max)
 approver: 
 informed: []
 branch: 
-pr: 
-status: in_progress
+pr: https://github.com/prikotov/todo-md/pull/62
+status: done
 ---
 
 # TASK-require-model-in-history: history: модель участника обязательна
@@ -75,3 +75,4 @@ php vendor/bin/todo-md validate
 | :--- | :--- | :--- |
 | 2026-12-15 14:23:33 (1797344613) | Тимлид Алекс (pi@glm-5.3-flash~high) | Создание задачи |
 | 2026-12-15 14:26:43 (1797344803) | Тимлид Алекс (pi@glm-5.3-flash~high) | Реализация: cli_history требует --model (без неё — отказ, файл не изменяется), help и правила (todo/AGENTS.md), README, AGENTS_TASK_WRITING_GUIDE синхронизированы; тест на отказ + обновлены 8 тестов под новый контракт; make check 147/147 |
+| 2026-12-15 14:28:34 (1797344914) | Тимлид Алекс (pi@glm-5.3-flash~high) | Задача завершена: make check 147/147, CI зелёный; PR #62 ждёт апрува владельца |
