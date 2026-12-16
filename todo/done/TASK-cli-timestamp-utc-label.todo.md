@@ -3,7 +3,7 @@ type: feat
 created: 2026-12-16 16:42:47 (1797439367)
 due: 
 started: 2026-12-16 16:42:47 (1797439367)
-completed: 
+completed: 2026-12-16 17:21:30 UTC (1797441690)
 cancelled: 
 value: V2
 complexity: C2
@@ -19,8 +19,8 @@ reviewer:
 approver: 
 informed: []
 branch: task/timestamps-utc-label
-pr: 
-status: in_progress
+pr: https://github.com/prikotov/todo-md/pull/64
+status: done
 ---
 
 # TASK-cli-timestamp-utc-label: Подписывать таймстампы CLI явным UTC
@@ -105,10 +105,10 @@ php vendor/bin/todo-md validate
 
 ## 8. Источники (Sources)
 - Постановка владельца и тимлида (запрос от 2026-12-16, согласовано без конфигурации)
-- [docs/todo-md/reference/DATES.md](../docs/todo-md/reference/DATES.md) — текущее описание формата дат
-- [todo/AGENTS.md](AGENTS.md) — исходник правил потребителя
-- [vendor/prikotov/git-workflow/docs/git-workflow/release.md](../vendor/prikotov/git-workflow/docs/git-workflow/release.md) — правила CHANGELOG
-- [docs/todo-md/AGENTS_TASK_WRITING_GUIDE.md](../docs/todo-md/AGENTS_TASK_WRITING_GUIDE.md) — руководство по написанию задач
+- [docs/todo-md/reference/DATES.md](../../docs/todo-md/reference/DATES.md) — текущее описание формата дат
+- [todo/AGENTS.md](../AGENTS.md) — исходник правил потребителя
+- [vendor/prikotov/git-workflow/docs/git-workflow/release.md](../../vendor/prikotov/git-workflow/docs/git-workflow/release.md) — правила CHANGELOG
+- [docs/todo-md/AGENTS_TASK_WRITING_GUIDE.md](../../docs/todo-md/AGENTS_TASK_WRITING_GUIDE.md) — руководство по написанию задач
 
 ## 9. Комментарии (Comments)
 - Контрольный пример: до — `2026-12-16 19:16:19 (1797437779)` при `date.timezone=Asia/Novosibirsk`; после — `2026-12-16 16:16:19 UTC (1797437779)` при любом поясе процесса.
@@ -121,3 +121,4 @@ php vendor/bin/todo-md validate
 | 2026-12-16 16:49:39 UTC (1797439779) | Бэкендер Левша (pi@glm-5.3-flash~high) | Заполнена постановка, реализован детерминированный UTC-рендеринг (nowTimestamp/todayDate), строгая UTC-ветка валидатора, fixture-тесты, обновлены DATES.md/guide/todo AGENTS/шаблоны/README, добавлен CHANGELOG |
 | 2026-12-16 17:01:19 UTC (1797440479) | Бэкендер Левша (pi@glm-5.3-flash~high) | Доработка по замечаниям самопроверки: (?: UTC)? в регэкспах first_change/last_change (export-jsonl) и tsOf (dashboard), help/PHPDoc приведены к labeled-формату, добавлены тесты ExportTest/TimestampTest; DoD-критерий поиска HH:MM:SS сужен на живые документы (согласовано с тимлидом) |
 | 2026-12-16 17:17:46 UTC (1797441466) | Бэкендер Левша (pi@glm-5.3-flash~high) | Точечная доработка по ревью R1: тест todayDate переведён с формы на значение (мутация M4 погашена); N1-N4 зафиксированы в Comments как кандидаты в техдолг, код не менялся |
+| 2026-12-16 17:21:30 UTC (1797441690) | Бэкендер Левша (pi@glm-5.3-flash~high) | Задача завершена: реализация, самопроверка (2 блокера устранены), ревью Пуаро (R1 устранён, верификация Approve), make check 159/159. PR #64 |
