@@ -207,12 +207,23 @@ final class Validator
     // ── Dates ────────────────────────────────────────────────────────────────
 
     /**
+     * Validate a lifecycle date value against DATES.md.
+     *
+     * Two timestamp forms are accepted. The canonical CLI-rendered
+     * `YYYY-MM-DD HH:MM:SS UTC (unix_ts)` carries an explicit ` UTC` label:
+     * the wall-clock part is strictly checked to be exactly UTC
+     * (gmmktime(rendered) === unix_ts, offset 0). The legacy unlabeled
+     * `YYYY-MM-DD HH:MM:SS (unix_ts)` keeps the old plausibility check:
+     * the implied timezone offset must lie within [-12:00, +14:00] and be
+     * a multiple of 900 seconds. A bare `YYYY-MM-DD` is format-checked
+     * only.
+     *
      * @param list<string> $errors
      */
     private static function validateDate(string $field, string $value, array &$errors): void
     {
-        if (!preg_match('/^(\d{4})-(\d{2})-(\d{2})(?:[ T](\d{2}):(\d{2}):(\d{2})\s*\((\d{1,10})\))?$/', $value, $m)) {
-            $errors[] = sprintf('`%s` must use YYYY-MM-DD or "YYYY-MM-DD HH:MM:SS (unix_ts)" format', $field);
+        if (!preg_match('/^(\d{4})-(\d{2})-(\d{2})(?:[ T](\d{2}):(\d{2}):(\d{2})(?: UTC)?\s*\((\d{1,10})\))?$/', $value, $m)) {
+            $errors[] = sprintf('`%s` must use YYYY-MM-DD or "YYYY-MM-DD HH:MM:SS[ UTC] (unix_ts)" format', $field);
             return;
         }
 
@@ -226,12 +237,25 @@ final class Validator
             return;
         }
 
-        if (isset($m[7])) {
-            $local  = gmmktime((int) $m[4], (int) $m[5], (int) $m[6], (int) $m[2], (int) $m[3], (int) $m[1]);
-            $offset = $local - (int) $m[7];
-            if ($offset < -12 * 3600 || $offset > 14 * 3600 || $offset % 900 !== 0) {
-                $errors[] = sprintf('`%s` local time does not match the Unix timestamp (implied timezone offset is not plausible)', $field);
+        if (!isset($m[7])) {
+            return;
+        }
+
+        $local = gmmktime((int) $m[4], (int) $m[5], (int) $m[6], (int) $m[2], (int) $m[3], (int) $m[1]);
+
+        if (str_contains($m[0], ' UTC')) {
+            // Explicit ` UTC` label: the wall-clock part must be exactly UTC.
+            if ($local !== (int) $m[7]) {
+                $errors[] = sprintf('`%s` is labeled UTC but the wall-clock time does not match the Unix timestamp (offset must be exactly 0)', $field);
             }
+
+            return;
+        }
+
+        // Legacy unlabeled form: only plausibility of the implied offset.
+        $offset = $local - (int) $m[7];
+        if ($offset < -12 * 3600 || $offset > 14 * 3600 || $offset % 900 !== 0) {
+            $errors[] = sprintf('`%s` local time does not match the Unix timestamp (implied timezone offset is not plausible)', $field);
         }
     }
 

@@ -238,7 +238,7 @@ ID должен быть уникальным.
    - `value`: см. [VALUES.md](./reference/VALUES.md)
    - `complexity`: см. [COMPLEXITY.md](./reference/COMPLEXITY.md)
    - `cost_plan`, `cost_fact`: опциональные integer-поля стоимости в токенах, см. [COST.md](./reference/COST.md)
-   - `due`, `started`, `completed`, `cancelled`: опциональные метки жизненного цикла; формат — дата `YYYY-MM-DD` либо `YYYY-MM-DD HH:MM:SS (unix_ts)`, проставляет CLI; см. [DATES.md](./reference/DATES.md)
+   - `due`, `started`, `completed`, `cancelled`: опциональные метки жизненного цикла; формат — дата `YYYY-MM-DD` либо `YYYY-MM-DD HH:MM:SS UTC (unix_ts)` (устаревшая форма без метки тоже валидна), проставляет CLI; см. [DATES.md](./reference/DATES.md)
    - `branch`: имя выбранной ветки реализации; ветку только для постановки не указывать
    - `pr`: (пусто при создании)
    - `author`: заполнить при создании: `Роль (агент[@модель[~уровень]])`, см. [MODELS.md](./reference/MODELS.md)

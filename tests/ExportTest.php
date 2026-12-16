@@ -61,6 +61,42 @@ test('export: folder detection', function (): void {
     expect($folders['backlog'] ?? false, 'folder backlog detected');
 });
 
+test('export: labeled history rows produce first_change/last_change in a mixed table', function (): void {
+    // Mixed history: legacy unlabeled row + new labeled UTC rows.
+    $content = Fixture::taskFile('TASK-exp-mixed-hist', 'Mixed');
+    $content = str_replace(
+        '| 2026-07-01 | Test (pi) | Создание задачи |',
+        "| 2026-07-01 | Test (pi) | Создание задачи |\n"
+        . "| 2026-07-27 11:05:13 UTC (1785150313) | Levsha (pi@glm-5.3-flash~high) | Правка UTC |\n"
+        . '| 2026-07-28 10:30:00 UTC (1785234600) | Levsha (pi@glm-5.3-flash~high) | Доработка UTC |',
+        $content,
+    );
+    $root = Fixture::board(['todo/TASK-exp-mixed-hist.todo.md' => $content]);
+    [$code, $out, $err] = Fixture::runBin('todo-md', ['export-jsonl', $root]);
+    expectEquals(0, $code, "export ok\n$err");
+
+    $rec = json_decode(trim($out), true);
+    expectEquals('2026-07-01', $rec['first_change'], 'legacy unlabeled row must still be picked up');
+    expectEquals('2026-07-28', $rec['last_change'], 'newest labeled UTC row must be picked up');
+});
+
+test('export: labeled-only history rows produce non-null first_change/last_change', function (): void {
+    $content = Fixture::taskFile('TASK-exp-labeled-hist', 'Labeled');
+    $content = str_replace(
+        '| 2026-07-01 | Test (pi) | Создание задачи |',
+        "| 2026-07-27 11:05:13 UTC (1785150313) | Levsha (pi@glm-5.3-flash~high) | Создание задачи UTC |\n"
+        . '| 2026-07-28 10:30:00 UTC (1785234600) | Levsha (pi@glm-5.3-flash~high) | Правка UTC |',
+        $content,
+    );
+    $root = Fixture::board(['todo/TASK-exp-labeled-hist.todo.md' => $content]);
+    [$code, $out, $err] = Fixture::runBin('todo-md', ['export-jsonl', $root]);
+    expectEquals(0, $code, "export ok\n$err");
+
+    $rec = json_decode(trim($out), true);
+    expectEquals('2026-07-27', $rec['first_change'], 'oldest labeled UTC row is first_change');
+    expectEquals('2026-07-28', $rec['last_change'], 'newest labeled UTC row is last_change');
+});
+
 test('export: --help works', function (): void {
     [$code, $out] = Fixture::runBin('todo-md', ['export-jsonl', '--help']);
     expectEquals(0, $code, '--help exit 0');
