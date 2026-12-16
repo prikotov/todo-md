@@ -107,7 +107,7 @@ php vendor/bin/todo-md validate
 - Постановка владельца и тимлида (запрос от 2026-12-16, согласовано без конфигурации)
 - [docs/todo-md/reference/DATES.md](../../docs/todo-md/reference/DATES.md) — текущее описание формата дат
 - [todo/AGENTS.md](../AGENTS.md) — исходник правил потребителя
-- [vendor/prikotov/git-workflow/docs/git-workflow/release.md](../../vendor/prikotov/git-workflow/docs/git-workflow/release.md) — правила CHANGELOG
+- `vendor/prikotov/git-workflow/docs/git-workflow/release.md` — правила CHANGELOG (путь от корня репо; `vendor/` не коммитится и в CI отсутствует, поэтому без markdown-ссылки)
 - [docs/todo-md/AGENTS_TASK_WRITING_GUIDE.md](../../docs/todo-md/AGENTS_TASK_WRITING_GUIDE.md) — руководство по написанию задач
 
 ## 9. Комментарии (Comments)
