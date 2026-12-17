@@ -3,7 +3,7 @@ type: test
 created: 2026-12-17 12:09:08 UTC (1797509348)
 due: 
 started: 2026-12-17 13:28:08 UTC (1797514088)
-completed: 
+completed: 2026-12-17 14:10:46 UTC (1797516646)
 cancelled: 
 value: V2
 complexity: C2
@@ -20,7 +20,7 @@ approver:
 informed: []
 branch: task/fixture-runbin-php-options
 pr: https://github.com/prikotov/todo-md/pull/67
-status: in_progress
+status: done
 ---
 
 # TASK-fixture-runbin-php-options: Передавать php-опции в Fixture::runBin
