@@ -3,7 +3,7 @@ type: fix
 created: 2026-12-17 12:09:08 UTC (1797509348)
 due: 
 started: 2026-12-17 12:09:36 UTC (1797509376)
-completed: 
+completed: 2026-12-17 13:24:23 UTC (1797513863)
 cancelled: 
 value: V2
 complexity: C2
@@ -19,8 +19,8 @@ reviewer:
 approver: 
 informed: []
 branch: task/dashboard-sort-by-timestamp
-pr: 
-status: in_progress
+pr: https://github.com/prikotov/todo-md/pull/66
+status: done
 ---
 
 # TASK-dashboard-sort-by-timestamp: Сортировать дашборд по unix-ts, а не по сырой строке даты
