@@ -210,7 +210,7 @@ final class Validator
      * Validate a lifecycle date value against DATES.md.
      *
      * Two timestamp forms are accepted. The labeled form
-     * `YYYY-MM-DD HH:MM:SS <TZ> (unix_ts)` carries an explicit timezone
+     * `YYYY-MM-DD HH:MM:SS TZ (unix_ts)` carries an explicit timezone
      * label — `UTC`, `Z` or `+HH:MM`/`-HH:MM` (an optional single space
      * may precede the label) — the writer's actual zone (the CLI happens
      * to render `UTC`): the wall-clock part is strictly checked —
