@@ -3,7 +3,7 @@ type: feat
 created: 2026-12-16 16:42:47 (1797439367)
 due: 
 started: 2026-12-16 16:42:47 (1797439367)
-completed: 
+completed: 2026-12-17 08:21:24 UTC (1797495684)
 cancelled: 
 value: V2
 complexity: C2
@@ -20,7 +20,7 @@ approver:
 informed: []
 branch: task/timestamps-utc-label
 pr: https://github.com/prikotov/todo-md/pull/64
-status: review
+status: done
 ---
 
 # TASK-cli-timestamp-utc-label: Подписывать таймстампы CLI меткой таймзоны
@@ -105,10 +105,10 @@ php vendor/bin/todo-md validate
 
 ## 8. Источники (Sources)
 - Постановка владельца и тимлида (запрос от 2026-12-16, согласовано без конфигурации)
-- [docs/todo-md/reference/DATES.md](../docs/todo-md/reference/DATES.md) — текущее описание формата дат
-- [todo/AGENTS.md](AGENTS.md) — исходник правил потребителя
+- [docs/todo-md/reference/DATES.md](../../docs/todo-md/reference/DATES.md) — текущее описание формата дат
+- [todo/AGENTS.md](../AGENTS.md) — исходник правил потребителя
 - `vendor/prikotov/git-workflow/docs/git-workflow/release.md` — правила CHANGELOG (путь от корня репо; `vendor/` не коммитится и в CI отсутствует, поэтому без markdown-ссылки)
-- [docs/todo-md/AGENTS_TASK_WRITING_GUIDE.md](../docs/todo-md/AGENTS_TASK_WRITING_GUIDE.md) — руководство по написанию задач
+- [docs/todo-md/AGENTS_TASK_WRITING_GUIDE.md](../../docs/todo-md/AGENTS_TASK_WRITING_GUIDE.md) — руководство по написанию задач
 
 ## 9. Комментарии (Comments)
 - Контрольный пример: до — `2026-12-16 19:16:19 (1797437779)` при `date.timezone=Asia/Novosibirsk`; после — `2026-12-16 16:16:19 UTC (1797437779)` при любом поясе процесса.
