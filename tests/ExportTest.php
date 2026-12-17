@@ -97,6 +97,43 @@ test('export: labeled-only history rows produce non-null first_change/last_chang
     expectEquals('2026-07-28', $rec['last_change'], 'newest labeled UTC row is last_change');
 });
 
+test('export: arbitrary zone labels in history rows are picked up', function (): void {
+    // Non-UTC zone labels (Z, +07:00) must not drop rows from the aggregates.
+    $content = Fixture::taskFile('TASK-exp-zone-hist', 'Zones');
+    $content = str_replace(
+        '| 2026-07-01 | Test (pi) | Создание задачи |',
+        "| 2026-07-27 11:05:13Z (1785150313) | Levsha (pi@glm-5.3-flash~high) | Правка Z |\n"
+        . '| 2026-07-28 17:30:00+07:00 (1785234600) | Levsha (pi@glm-5.3-flash~high) | Правка +07:00 |',
+        $content,
+    );
+    $root = Fixture::board(['todo/TASK-exp-zone-hist.todo.md' => $content]);
+    [$code, $out, $err] = Fixture::runBin('todo-md', ['export-jsonl', $root]);
+    expectEquals(0, $code, "export ok\n$err");
+
+    $rec = json_decode(trim($out), true);
+    expectEquals('2026-07-27', $rec['first_change'], 'Z-labeled row is first_change');
+    expectEquals('2026-07-28', $rec['last_change'], '+07:00-labeled row is last_change');
+});
+
+test('export: spaced zone labels in history rows are picked up', function (): void {
+    // DATES.md documents the label after a space; such rows must reach
+    // the aggregates exactly like the adjacent form.
+    $content = Fixture::taskFile('TASK-exp-space-hist', 'Spaced');
+    $content = str_replace(
+        '| 2026-07-01 | Test (pi) | Создание задачи |',
+        "| 2026-07-27 18:05:13 +07:00 (1785150313) | Levsha (pi@glm-5.3-flash~high) | Правка +07:00 с пробелом |\n"
+        . '| 2026-07-28 11:05:13 Z (1785236713) | Levsha (pi@glm-5.3-flash~high) | Правка Z с пробелом |',
+        $content,
+    );
+    $root = Fixture::board(['todo/TASK-exp-space-hist.todo.md' => $content]);
+    [$code, $out, $err] = Fixture::runBin('todo-md', ['export-jsonl', $root]);
+    expectEquals(0, $code, "export ok\n$err");
+
+    $rec = json_decode(trim($out), true);
+    expectEquals('2026-07-27', $rec['first_change'], 'spaced +07:00 row is first_change');
+    expectEquals('2026-07-28', $rec['last_change'], 'spaced Z row is last_change');
+});
+
 test('export: --help works', function (): void {
     [$code, $out] = Fixture::runBin('todo-md', ['export-jsonl', '--help']);
     expectEquals(0, $code, '--help exit 0');

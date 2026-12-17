@@ -4,10 +4,13 @@ declare(strict_types=1);
 
 /**
  * Fixture tests for deterministic UTC timestamps: Board::nowTimestamp() /
- * todayDate() rendering and validator acceptance of the canonical labeled
- * `YYYY-MM-DD HH:MM:SS UTC (unix_ts)` form versus the legacy unlabeled one.
- * CLI behaviour runs against the real binary via subprocess; the timezone-
- * independence check needs in-process ini_set (subprocess args are fixed).
+ * todayDate() rendering and validator acceptance of the labeled
+ * `YYYY-MM-DD HH:MM:SS <TZ> (unix_ts)` form (any zone label: `UTC`, `Z`,
+ * `+HH:MM`/`-HH:MM`, with an optional space before the label; numeric
+ * labels limited to real zone offsets) versus the unlabeled one. CLI
+ * behaviour runs against the real binary via subprocess; the
+ * timezone-independence check needs in-process ini_set (subprocess args
+ * are fixed).
  */
 
 require_once __DIR__ . '/../src/TodoMd/Board.php';
@@ -69,7 +72,113 @@ test('validate: labeled UTC with non-UTC time fails', function (): void {
     $root    = Fixture::board(['todo/TASK-ts-utc-bad.todo.md' => $content]);
     [$code, $out] = Fixture::runBin('todo-md', ['validate', $root]);
     expectEquals(1, $code, 'labeled UTC with non-UTC time must fail');
-    expectContains('is labeled UTC but the wall-clock time does not match the Unix timestamp (offset must be exactly 0)', $out, 'strict UTC error');
+    expectContains('is labeled UTC but the wall-clock time does not match the Unix timestamp (implied offset must equal the label offset)', $out, 'strict label error');
+});
+
+test('validate: +07:00 label with consistent wall clock passes', function (): void {
+    // 18:05:13+07:00 is 11:05:13 UTC — implied offset 25200 = label offset.
+    $content = Fixture::taskFile('TASK-ts-plus7-ok', 'Ts', ['created' => '2026-07-27 18:05:13+07:00 (1785150313)']);
+    $root    = Fixture::board(['todo/TASK-ts-plus7-ok.todo.md' => $content]);
+    [$code, $out, $err] = Fixture::runBin('todo-md', ['validate', $root]);
+    expectEquals(0, $code, "labeled +07:00 with consistent time must validate\n$out$err");
+});
+
+test('validate: +07:00 label with mismatched wall clock fails', function (): void {
+    // 14:05:13 labeled +07:00 implies 07:05:13 UTC, but unix_ts is 11:05:13 UTC.
+    $content = Fixture::taskFile('TASK-ts-plus7-bad', 'Ts', ['created' => '2026-07-27 14:05:13+07:00 (1785150313)']);
+    $root    = Fixture::board(['todo/TASK-ts-plus7-bad.todo.md' => $content]);
+    [$code, $out] = Fixture::runBin('todo-md', ['validate', $root]);
+    expectEquals(1, $code, 'labeled +07:00 with mismatched time must fail');
+    expectContains('is labeled +07:00 but the wall-clock time does not match the Unix timestamp (implied offset must equal the label offset)', $out, 'strict label error with the label echoed');
+});
+
+test('validate: Z label with consistent wall clock passes', function (): void {
+    $content = Fixture::taskFile('TASK-ts-z-ok', 'Ts', ['created' => '2026-07-27 11:05:13Z (1785150313)']);
+    $root    = Fixture::board(['todo/TASK-ts-z-ok.todo.md' => $content]);
+    [$code, $out, $err] = Fixture::runBin('todo-md', ['validate', $root]);
+    expectEquals(0, $code, "labeled Z with consistent time must validate\n$out$err");
+});
+
+test('validate: negative -05:30 label with consistent wall clock passes', function (): void {
+    // 05:35:13-05:30 is 11:05:13 UTC — implied offset -19800 = label offset.
+    $content = Fixture::taskFile('TASK-ts-minus5-ok', 'Ts', ['created' => '2026-07-27 05:35:13-05:30 (1785150313)']);
+    $root    = Fixture::board(['todo/TASK-ts-minus5-ok.todo.md' => $content]);
+    [$code, $out, $err] = Fixture::runBin('todo-md', ['validate', $root]);
+    expectEquals(0, $code, "labeled -05:30 with consistent time must validate\n$out$err");
+});
+
+test('validate: malformed zone labels fail as format errors', function (): void {
+    // No colon, single hour digit, lowercase z — none of these is a label.
+    foreach (['+0700', '+7', 'z'] as $label) {
+        $id      = 'TASK-ts-' . preg_replace('/[^a-z0-9]+/', '', strtolower($label));
+        $content = Fixture::taskFile($id, 'Ts', ['created' => "2026-07-27 11:05:13$label (1785150313)"]);
+        $root    = Fixture::board(["todo/$id.todo.md" => $content]);
+        [$code, $out] = Fixture::runBin('todo-md', ['validate', $root]);
+        expectEquals(1, $code, "malformed label $label must fail");
+        expectContains('must use YYYY-MM-DD, "YYYY-MM-DD HH:MM:SS (unix_ts)" or "YYYY-MM-DD HH:MM:SS TZ (unix_ts)" format with TZ being UTC, Z or +HH:MM/-HH:MM', $out, "malformed label $label is a format error");
+    }
+});
+
+test('validate: spaced and adjacent label forms are equivalent', function (): void {
+    // DATES.md shows the label after a single space; the parser also
+    // accepts the adjacent form. Both must validate for every label kind.
+    $stamps = [
+        '2026-07-27 18:05:13 +07:00 (1785150313)',
+        '2026-07-27 18:05:13+07:00 (1785150313)',
+        '2026-07-27 11:05:13 Z (1785150313)',
+        '2026-07-27 11:05:13Z (1785150313)',
+        '2026-07-27 05:35:13 -05:30 (1785150313)',
+        '2026-07-27 05:35:13-05:30 (1785150313)',
+    ];
+    foreach ($stamps as $i => $stamp) {
+        $id      = sprintf('TASK-ts-sep-%d', $i);
+        $content = Fixture::taskFile($id, 'Ts', ['created' => $stamp]);
+        $root    = Fixture::board(["todo/$id.todo.md" => $content]);
+        [$code, $out, $err] = Fixture::runBin('todo-md', ['validate', $root]);
+        expectEquals(0, $code, "spaced and adjacent forms must both validate: $stamp\n$out$err");
+    }
+});
+
+test('validate: numeric labels outside the real-zone range fail', function (): void {
+    // The label must denote a real zone: +25:00 is beyond +14:00,
+    // +07:75 has minutes above 59, +14:01 exceeds the range by a minute.
+    foreach (['+25:00', '+07:75', '+14:01'] as $label) {
+        $id      = 'TASK-ts-range-' . preg_replace('/[^a-z0-9]+/', '', strtolower($label));
+        $content = Fixture::taskFile($id, 'Ts', ['created' => "2026-07-27 11:05:13$label (1785150313)"]);
+        $root    = Fixture::board(["todo/$id.todo.md" => $content]);
+        [$code, $out] = Fixture::runBin('todo-md', ['validate', $root]);
+        expectEquals(1, $code, "out-of-range numeric label $label must fail");
+        expectContains('is not a real zone offset', $out, "range error for $label");
+    }
+});
+
+test('validate: numeric label off the 15-minute grid fails even with consistent wall clock', function (): void {
+    // +07:20 encodes 26400s: within the real-zone range and with minutes
+    // under 60, but no real zone sits off the :00/:15/:30/:45 grid. The
+    // wall clock is consistent with the label (18:25:13+07:20 is exactly
+    // 11:05:13 UTC), so only the 15-minute granularity check may reject it.
+    $content = Fixture::taskFile('TASK-ts-grid-bad', 'Ts', ['created' => '2026-07-27 18:25:13+07:20 (1785150313)']);
+    $root    = Fixture::board(['todo/TASK-ts-grid-bad.todo.md' => $content]);
+    [$code, $out] = Fixture::runBin('todo-md', ['validate', $root]);
+    expectEquals(1, $code, 'off-grid numeric label must fail');
+    expectContains('is not a real zone offset', $out, 'off-grid label rejected by the granularity check');
+});
+
+test('validate: numeric labels at real-zone boundaries pass', function (): void {
+    // +14:00 (easternmost), -12:00 (westernmost), +05:45 (15-minute
+    // granularity) — wall clocks consistent with their labels.
+    $cases = [
+        '+14:00' => '2026-07-28 01:05:13',
+        '-12:00' => '2026-07-26 23:05:13',
+        '+05:45' => '2026-07-27 16:50:13',
+    ];
+    foreach ($cases as $label => $wall) {
+        $id      = 'TASK-ts-bound-' . preg_replace('/[^a-z0-9]+/', '', strtolower($label));
+        $content = Fixture::taskFile($id, 'Ts', ['created' => "$wall$label (1785150313)"]);
+        $root    = Fixture::board(["todo/$id.todo.md" => $content]);
+        [$code, $out, $err] = Fixture::runBin('todo-md', ['validate', $root]);
+        expectEquals(0, $code, "boundary numeric label $label with consistent time must validate\n$out$err");
+    }
 });
 
 test('validate: unlabeled timestamp with implausible offset fails as before', function (): void {
@@ -98,12 +207,12 @@ test('validate: labeled UTC history row with wrong time fails', function (): voi
     expectContains('is labeled UTC but the wall-clock time does not match', $out, 'strict UTC error in history row');
 });
 
-test('validate: format error mentions the labeled UTC form', function (): void {
+test('validate: format error mentions the labeled form', function (): void {
     $content = Fixture::taskFile('TASK-ts-fmt-bad', 'Ts', ['created' => 'not a date']);
     $root    = Fixture::board(['todo/TASK-ts-fmt-bad.todo.md' => $content]);
     [$code, $out] = Fixture::runBin('todo-md', ['validate', $root]);
     expectEquals(1, $code, 'garbage value must fail');
-    expectContains('must use YYYY-MM-DD or "YYYY-MM-DD HH:MM:SS[ UTC] (unix_ts)" format', $out, 'format hint');
+    expectContains('must use YYYY-MM-DD, "YYYY-MM-DD HH:MM:SS (unix_ts)" or "YYYY-MM-DD HH:MM:SS TZ (unix_ts)" format with TZ being UTC, Z or +HH:MM/-HH:MM', $out, 'format hint');
 });
 
 test('dashboard: tsOf regex accepts labeled UTC timestamps', function (): void {
@@ -124,14 +233,21 @@ test('dashboard: tsOf regex accepts labeled UTC timestamps', function (): void {
     expectMatches('/const m = s\\.match\\((\\/.+\\/)\\);/', $html, 'tsOf regex literal present');
     preg_match('/const m = s\\.match\\((\\/.+\\/)\\);/', $html, $rm);
     $re = $rm[1];
-    expectContains('(?: UTC)?', $re, 'tsOf regex must allow the explicit UTC label');
+    expectContains(' ?(?:UTC|Z|[+-]\\d{2}:\\d{2})?', $re, 'tsOf regex must allow any zone label: UTC, Z, ±HH:MM with an optional space');
 
     // PCRE semantics of this simple pattern are identical in JS and PHP;
     // proving the match here proves the browser-side tsOf accepts the label.
-    expect(1 === preg_match($re, '2026-07-27 11:05:13 UTC (1785150313)', $labeled), 'tsOf regex must match the labeled UTC form');
-    expectEquals('1785150313', $labeled[4] ?? '', 'tsOf must capture the unix timestamp of a labeled stamp');
-
-    // Legacy unlabeled form must keep matching too.
-    expect(1 === preg_match($re, '2026-07-27 11:05:13 (1785150313)', $legacy), 'tsOf regex must still match the legacy unlabeled form');
-    expectEquals('1785150313', $legacy[4] ?? '', 'tsOf must capture the unix timestamp of a legacy stamp');
+    foreach (
+        [
+            '2026-07-27 11:05:13 UTC (1785150313)'    => 'UTC label',
+            '2026-07-27 11:05:13Z (1785150313)'       => 'Z label',
+            '2026-07-27 18:05:13+07:00 (1785150313)'  => 'offset label',
+            '2026-07-27 11:05:13 Z (1785150313)'      => 'spaced Z label',
+            '2026-07-27 18:05:13 +07:00 (1785150313)' => 'spaced offset label',
+            '2026-07-27 11:05:13 (1785150313)'        => 'unlabeled form',
+        ] as $stamp => $kind
+    ) {
+        expect(1 === preg_match($re, $stamp, $hit), "tsOf regex must match the $kind");
+        expectEquals('1785150313', $hit[4] ?? '', "tsOf must capture the unix timestamp of the $kind");
+    }
 });

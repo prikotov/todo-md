@@ -725,7 +725,7 @@ function exportExtractRecord(string $file, string $cwd): ?array
     if (preg_match('/^##\s+.*Change\s+History/im', $body, $hm, PREG_OFFSET_CAPTURE)) {
         $histBody = substr($body, $hm[0][1]);
         $dates    = [];
-        if (preg_match_all('/^\|\s*(\d{4})-(\d{2})-(\d{2})(?:[ T]\d{2}:\d{2}:\d{2}(?: UTC)?\s*\(\d{1,10}\))?\s*\|/m', $histBody, $mm)) {
+        if (preg_match_all('/^\|\s*(\d{4})-(\d{2})-(\d{2})(?:[ T]\d{2}:\d{2}:\d{2} ?(?:UTC|Z|[+-]\d{2}:\d{2})?\s*\(\d{1,10}\))?\s*\|/m', $histBody, $mm)) {
             foreach ($mm[1] as $i => $y) {
                 $dates[] = $y . '-' . $mm[2][$i] . '-' . $mm[3][$i];
             }
@@ -1201,7 +1201,7 @@ const nowMs = Date.now();
 function tsOf(s){
   if (s == null) return null;
   s = String(s).trim();
-  const m = s.match(/^(\d{4})-(\d{2})-(\d{2})(?:[ T]\d{2}:\d{2}:\d{2}(?: UTC)?\s*\((\d{1,10})\))?$/);
+  const m = s.match(/^(\d{4})-(\d{2})-(\d{2})(?:[ T]\d{2}:\d{2}:\d{2} ?(?:UTC|Z|[+-]\d{2}:\d{2})?\s*\((\d{1,10})\))?$/);
   if (!m) return null;
   if (m[4]) return Number(m[4]) * 1000;
   return new Date(Number(m[1]), Number(m[2]) - 1, Number(m[3])).getTime();
