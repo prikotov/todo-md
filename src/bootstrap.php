@@ -1609,17 +1609,33 @@ function sortByPriority(a, b) {
   const rb = b.priority in PR ? PR[b.priority] : 99;
   return ra - rb || String(a.id).localeCompare(b.id);
 }
+// Descending by unix timestamp (ms) via tsOf(): every full date form carries a
+// parenthesized unix_ts, so mixed zone labels (none / UTC / Z / +HH:MM) order
+// by the true instant, not by the raw string. Deterministic fallback: rows
+// tsOf() cannot parse (empty or garbage dates) go last; timestamp ties (e.g.
+// legacy date-only boards) fall back to the raw string descending — the legacy
+// comparator rule — then the task id, so labelless boards keep their order.
+function tsDescCompare(ta, tb, ra, rb, ia, ib) {
+  if (ta != null && tb != null) return tb - ta || String(rb).localeCompare(String(ra)) || String(ia).localeCompare(String(ib));
+  if (ta != null) return -1;
+  if (tb != null) return 1;
+  return String(rb).localeCompare(String(ra)) || String(ia).localeCompare(String(ib));
+}
 function sortByCreatedDesc(a, b) {
-  const ka = a.created || a.first_change || "", kb = b.created || b.first_change || "";
-  if (!ka && !kb) return String(a.id).localeCompare(b.id);
-  if (!ka) return 1; if (!kb) return -1;
-  return kb.localeCompare(ka) || String(a.id).localeCompare(b.id);
+  return tsDescCompare(
+    tsOf(a.created) ?? tsOf(a.first_change),
+    tsOf(b.created) ?? tsOf(b.first_change),
+    a.created || a.first_change || "", b.created || b.first_change || "",
+    a.id, b.id
+  );
 }
 function sortByClosedDesc(a, b) {
-  const ka = a.completed || a.last_change || "", kb = b.completed || b.last_change || "";
-  if (!ka && !kb) return String(a.id).localeCompare(b.id);
-  if (!ka) return 1; if (!kb) return -1;
-  return kb.localeCompare(ka) || String(a.id).localeCompare(b.id);
+  return tsDescCompare(
+    tsOf(a.completed) ?? tsOf(a.last_change),
+    tsOf(b.completed) ?? tsOf(b.last_change),
+    a.completed || a.last_change || "", b.completed || b.last_change || "",
+    a.id, b.id
+  );
 }
 function columnSortFn(groupBy) {
   switch (boardSort) {
