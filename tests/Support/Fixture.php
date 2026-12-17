@@ -254,12 +254,18 @@ class Fixture
      * @param list<string> $args
      * @param ?string $cwd Working directory for the subprocess.
      * @param array<string, string|null> $env Env overrides; a null value unsets the var.
+     * @param array<string, string> $phpOptions PHP ini options passed to the child as `-d key=value` before the script path.
      * @return array{int, string, string}  [exitCode, stdout, stderr]
      */
-    public static function runBin(string $bin, array $args = [], ?string $cwd = null, array $env = []): array
+    public static function runBin(string $bin, array $args = [], ?string $cwd = null, array $env = [], array $phpOptions = []): array
     {
         $script = self::pkgRoot() . "/bin/$bin";
-        $cmd    = array_merge(['php', $script], $args);
+        $iniArgs = [];
+        foreach ($phpOptions as $key => $value) {
+            $iniArgs[] = '-d';
+            $iniArgs[] = "$key=$value";
+        }
+        $cmd    = array_merge(['php'], $iniArgs, [$script], $args);
         $descriptors = [
             0 => ['pipe', 'r'],
             1 => ['pipe', 'w'],
