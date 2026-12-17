@@ -207,12 +207,27 @@ final class Validator
     // ── Dates ────────────────────────────────────────────────────────────────
 
     /**
+     * Validate a lifecycle date value against DATES.md.
+     *
+     * Two timestamp forms are accepted. The labeled form
+     * `YYYY-MM-DD HH:MM:SS TZ (unix_ts)` carries an explicit timezone
+     * label — `UTC`, `Z` or `+HH:MM`/`-HH:MM` (an optional single space
+     * may precede the label) — the writer's actual zone (the CLI happens
+     * to render `UTC`): the wall-clock part is strictly checked —
+     * gmmktime(rendered) minus unix_ts must equal the label offset
+     * exactly (0 for `UTC`/`Z`), and a numeric label must denote a real
+     * zone offset ([-12:00, +14:00], a multiple of 15 minutes). The
+     * unlabeled `YYYY-MM-DD HH:MM:SS (unix_ts)` keeps the plausibility
+     * check: the implied timezone offset must lie within [-12:00, +14:00]
+     * and be a multiple of 900 seconds. A bare `YYYY-MM-DD` is format- and
+     * calendar-checked (`checkdate`).
+     *
      * @param list<string> $errors
      */
     private static function validateDate(string $field, string $value, array &$errors): void
     {
-        if (!preg_match('/^(\d{4})-(\d{2})-(\d{2})(?:[ T](\d{2}):(\d{2}):(\d{2})\s*\((\d{1,10})\))?$/', $value, $m)) {
-            $errors[] = sprintf('`%s` must use YYYY-MM-DD or "YYYY-MM-DD HH:MM:SS (unix_ts)" format', $field);
+        if (!preg_match('/^(\d{4})-(\d{2})-(\d{2})(?:[ T](\d{2}):(\d{2}):(\d{2}) ?(?<tz>UTC|Z|[+-]\d{2}:\d{2})?\s*\((?<ts>\d{1,10})\))?$/', $value, $m)) {
+            $errors[] = sprintf('`%s` must use YYYY-MM-DD, "YYYY-MM-DD HH:MM:SS (unix_ts)" or "YYYY-MM-DD HH:MM:SS TZ (unix_ts)" format with TZ being UTC, Z or +HH:MM/-HH:MM', $field);
             return;
         }
 
@@ -221,18 +236,86 @@ final class Validator
             return;
         }
 
-        if (isset($m[4]) && ((int) $m[4] > 23 || (int) $m[5] > 59 || (int) $m[6] > 59)) {
+        // Unmatched optional groups may be absent or '' depending on the
+        // PHP version, so "did the group match" is checked by value: the
+        // alternation alternatives are never legitimately empty.
+        $time = static fn (int $i): string => (string) ($m[$i] ?? '');
+
+        if ($time(4) !== '' && ((int) $m[4] > 23 || (int) $m[5] > 59 || (int) $m[6] > 59)) {
             $errors[] = sprintf('`%s` contains an invalid time', $field);
             return;
         }
 
-        if (isset($m[7])) {
-            $local  = gmmktime((int) $m[4], (int) $m[5], (int) $m[6], (int) $m[2], (int) $m[3], (int) $m[1]);
-            $offset = $local - (int) $m[7];
-            if ($offset < -12 * 3600 || $offset > 14 * 3600 || $offset % 900 !== 0) {
-                $errors[] = sprintf('`%s` local time does not match the Unix timestamp (implied timezone offset is not plausible)', $field);
-            }
+        $tz = (string) ($m['tz'] ?? '');
+        $ts = (string) ($m['ts'] ?? '');
+
+        if ($ts === '') {
+            return;
         }
+
+        $local = gmmktime((int) $m[4], (int) $m[5], (int) $m[6], (int) $m[2], (int) $m[3], (int) $m[1]);
+
+        if ($tz !== '') {
+            // Explicit zone label: only real-world zone offsets qualify;
+            // then the wall clock read in the labeled zone must land
+            // exactly on the Unix timestamp.
+            if (!self::tzLabelIsPlausible($tz)) {
+                $errors[] = sprintf('`%s` timezone label %s is not a real zone offset (minutes 00-59, offset within [-12:00, +14:00], a multiple of 15 minutes)', $field, $tz);
+                return;
+            }
+
+            if ($local - $ts !== self::tzLabelOffset($tz)) {
+                $errors[] = sprintf('`%s` is labeled %s but the wall-clock time does not match the Unix timestamp (implied offset must equal the label offset)', $field, $tz);
+            }
+
+            return;
+        }
+
+        // Unlabeled form: only plausibility of the implied offset.
+        $offset = $local - $ts;
+        if ($offset < -12 * 3600 || $offset > 14 * 3600 || $offset % 900 !== 0) {
+            $errors[] = sprintf('`%s` local time does not match the Unix timestamp (implied timezone offset is not plausible)', $field);
+        }
+    }
+
+    /**
+     * Whether a timezone label denotes a real-world zone offset.
+     * `UTC`/`Z` are always plausible (offset 0). A numeric `+HH:MM`/
+     * `-HH:MM` label must have minutes 00-59 and encode a total offset
+     * within [-12:00, +14:00] that is a multiple of 15 minutes — the
+     * same plausibility argument as for the unlabeled form (real zones,
+     * including `:30`/`:45`).
+     */
+    private static function tzLabelIsPlausible(string $label): bool
+    {
+        if ($label === 'UTC' || $label === 'Z') {
+            return true;
+        }
+
+        [$hours, $minutes] = explode(':', substr($label, 1));
+        if ((int) $minutes > 59) {
+            return false;
+        }
+
+        $offset = ($label[0] === '-' ? -1 : 1) * ((int) $hours * 3600 + (int) $minutes * 60);
+
+        return $offset >= -12 * 3600 && $offset <= 14 * 3600 && $offset % 900 === 0;
+    }
+
+    /**
+     * Offset in seconds encoded by a timezone label: `UTC`/`Z` → 0,
+     * `+HH:MM`/`-HH:MM` → signed seconds (e.g. `+07:30` → 27000).
+     * Precondition: the label passed `tzLabelIsPlausible()`.
+     */
+    private static function tzLabelOffset(string $label): int
+    {
+        if ($label === 'UTC' || $label === 'Z') {
+            return 0;
+        }
+
+        [$hours, $minutes] = explode(':', substr($label, 1));
+
+        return ($label[0] === '-' ? -1 : 1) * ((int) $hours * 3600 + (int) $minutes * 60);
     }
 
     /**

@@ -108,14 +108,31 @@ final class Board
     //  Timestamp
     // ══════════════════════════════════════════════════════════════════════════
 
+    /**
+     * Deterministic lifecycle timestamp rendered in UTC with an explicit
+     * timezone label: `YYYY-MM-DD HH:MM:SS UTC (unix_ts)`.
+     *
+     * The output never depends on the process `date.timezone` ini or the
+     * machine locale, so files written on different machines carry an
+     * unambiguous wall-clock part; the Unix timestamp stays the single
+     * source of truth for all duration math (see DATES.md). Both parts come
+     * from one DateTimeImmutable instant, so they can never disagree across
+     * a second boundary.
+     */
     public static function nowTimestamp(): string
     {
-        return date('Y-m-d H:i:s') . ' (' . time() . ')';
+        $now = new \DateTimeImmutable('now', new \DateTimeZone('UTC'));
+
+        return $now->format('Y-m-d H:i:s') . ' UTC (' . $now->getTimestamp() . ')';
     }
 
+    /**
+     * Deterministic today date in UTC (`YYYY-MM-DD`) — same machine-
+     * independence contract as {@see self::nowTimestamp()}.
+     */
     public static function todayDate(): string
     {
-        return date('Y-m-d');
+        return gmdate('Y-m-d');
     }
 
     // ══════════════════════════════════════════════════════════════════════
@@ -777,7 +794,8 @@ final class Board
     /**
      * Append a row to the «История изменений (Change History)» table of a
      * task/epic. The date comes from the CLI clock in the lifecycle format
-     * (`YYYY-MM-DD HH:MM:SS (unix_ts)`); the participant is built from the
+     * (`YYYY-MM-DD HH:MM:SS UTC (unix_ts)` — deterministic UTC with an
+     * explicit zone label); the participant is built from the
      * explicit `role` opt with `withModel` — same rules as create/start.
      *
      * The row is inserted after the last table row of the section; the

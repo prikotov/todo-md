@@ -57,7 +57,7 @@ test('history: appends row after the last table row', function (): void {
     expectEquals($out, lastHistoryRow($file), 'output equals the added row');
 
     // Row format: CLI date with unix timestamp, participant, change text.
-    expectMatches('/^\| \d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2} \(\d{9,}\) \| Разработчик \(pi@glm-5\.3-flash~high\) \| Постановка уточнена \|$/u', $out, 'row format');
+    expectMatches('/^\| \d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2} UTC \(\d{9,}\) \| Разработчик \(pi@glm-5\.3-flash~high\) \| Постановка уточнена \|$/u', $out, 'row format');
 
     // Inserted right after the previous last row, before the trailing newline.
     $beforeTail = substr((string) $before, -80);
