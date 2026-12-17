@@ -8,9 +8,10 @@ declare(strict_types=1);
  * `YYYY-MM-DD HH:MM:SS <TZ> (unix_ts)` form (any zone label: `UTC`, `Z`,
  * `+HH:MM`/`-HH:MM`, with an optional space before the label; numeric
  * labels limited to real zone offsets) versus the unlabeled one. CLI
- * behaviour runs against the real binary via subprocess; the
- * timezone-independence check needs in-process ini_set (subprocess args
- * are fixed).
+ * behaviour runs against the real binary via subprocess. The
+ * timezone-independence invariant is covered twice: in-process via ini_set
+ * (Board::nowTimestamp()/todayDate()) and e2e — the subprocess gets a
+ * non-UTC zone through `php -d` ini options (Fixture::runBin $phpOptions).
  */
 
 require_once __DIR__ . '/../src/TodoMd/Board.php';
@@ -50,6 +51,46 @@ test('timestamp: create writes labeled UTC lifecycle stamps', function (): void 
 
     [$code, $out, $err] = Fixture::runBin('todo-md', ['validate', $root]);
     expectEquals(0, $code, "board with new-format stamps must validate\n$out$err");
+});
+
+test('timestamp: create renders labeled UTC under a non-UTC child ini (e2e)', function (): void {
+    // Delivery control first: an ini option must actually reach the child.
+    // An invalid zone makes PHP itself complain; the startup warning may
+    // land on stderr or stdout (routing depends on the child's
+    // display_errors ini), so both streams are scanned. The control fails
+    // iff the `-d` plumbing is missing — without it the UTC assertions
+    // below could pass vacuously on a machine whose ambient ini is UTC.
+    $root = Fixture::board();
+    [$ctrlCode, $ctrlOut, $ctrlErr] = Fixture::runBin(
+        'todo-md',
+        ['create', 'TASK-ts-ini-ctrl', '--type=feat', '--title=Control', '--author=Test (pi)'],
+        $root,
+        [],
+        ['date.timezone' => 'Not/AZone'],
+    );
+    expectEquals(0, $ctrlCode, "control run must reach the CLI\n$ctrlOut$ctrlErr");
+    expectContains("Invalid date.timezone value 'Not/AZone'", $ctrlErr . $ctrlOut, 'php ini options must reach the child process (-d delivery control)');
+
+    // The invariant itself: a valid non-UTC child ini must not shift stamps.
+    [$code, $out, $err] = Fixture::runBin(
+        'todo-md',
+        ['create', 'TASK-ts-ini-tz', '--type=feat', '--title=Ini Tz', '--author=Test (pi)'],
+        $root,
+        [],
+        ['date.timezone' => 'Asia/Novosibirsk'],
+    );
+    expectEquals(0, $code, "create should succeed under Asia/Novosibirsk ini\n$out$err");
+    expectNotContains('Invalid date.timezone', $err, 'a valid zone must not warn');
+
+    $file = "$root/todo/TASK-ts-ini-tz.todo.md";
+    expectFileExists($file);
+    expectMatches('/^\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2} UTC \(\d{1,10}\)$/', (string) frontMatterField($file, 'created'), 'created must be labeled UTC even when the child ini sets Asia/Novosibirsk');
+
+    $body = file_get_contents($file) ?: '';
+    expectMatches('/^\| \d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2} UTC \(\d{1,10}\) \| Test \(pi\) \| Создание задачи \|$/m', $body, 'history row must be labeled UTC even when the child ini sets Asia/Novosibirsk');
+
+    [$code, $out, $err] = Fixture::runBin('todo-md', ['validate', $root]);
+    expectEquals(0, $code, "board with stamps written under a non-UTC ini must validate\n$out$err");
 });
 
 test('validate: labeled UTC timestamp passes', function (): void {
