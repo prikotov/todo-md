@@ -39,7 +39,7 @@ test('timestamp: nowTimestamp renders labeled UTC regardless of process timezone
 
 test('timestamp: create writes labeled UTC lifecycle stamps', function (): void {
     $root = Fixture::board();
-    [$code, $out, $err] = Fixture::runBin('todo-md', ['create', 'TASK-ts-demo', '--type=feat', '--title=Demo', '--author=Test (pi)'], $root);
+    [$code, $out, $err] = Fixture::runBin('todo-md', ['create', 'TASK-ts-demo', '--type=feat', '--title=Demo', '--author=Test (pi)', '--model=glm-5.3-flash', '--thinking=high'], $root);
     expectEquals(0, $code, "create should succeed\n$out$err");
 
     $file = "$root/todo/TASK-ts-demo.todo.md";
@@ -47,7 +47,7 @@ test('timestamp: create writes labeled UTC lifecycle stamps', function (): void 
     expectMatches('/^\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2} UTC \(\d{1,10}\)$/', (string) frontMatterField($file, 'created'), 'created must use the labeled UTC format');
 
     $body = file_get_contents($file) ?: '';
-    expectMatches('/^\| \d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2} UTC \(\d{1,10}\) \| Test \(pi\) \| Создание задачи \|$/m', $body, 'history row must use the labeled UTC format');
+    expectMatches('/^\| \d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2} UTC \(\d{1,10}\) \| Test \(pi@glm-5.3-flash~high\) \| Создание задачи \|$/m', $body, 'history row must use the labeled UTC format');
 
     [$code, $out, $err] = Fixture::runBin('todo-md', ['validate', $root]);
     expectEquals(0, $code, "board with new-format stamps must validate\n$out$err");
@@ -63,7 +63,7 @@ test('timestamp: create renders labeled UTC under a non-UTC child ini (e2e)', fu
     $root = Fixture::board();
     [$ctrlCode, $ctrlOut, $ctrlErr] = Fixture::runBin(
         'todo-md',
-        ['create', 'TASK-ts-ini-ctrl', '--type=feat', '--title=Control', '--author=Test (pi)'],
+        ['create', 'TASK-ts-ini-ctrl', '--type=feat', '--title=Control', '--author=Test (pi)', '--model=glm-5.3-flash', '--thinking=high'],
         $root,
         [],
         ['date.timezone' => 'Not/AZone'],
@@ -74,7 +74,7 @@ test('timestamp: create renders labeled UTC under a non-UTC child ini (e2e)', fu
     // The invariant itself: a valid non-UTC child ini must not shift stamps.
     [$code, $out, $err] = Fixture::runBin(
         'todo-md',
-        ['create', 'TASK-ts-ini-tz', '--type=feat', '--title=Ini Tz', '--author=Test (pi)'],
+        ['create', 'TASK-ts-ini-tz', '--type=feat', '--title=Ini Tz', '--author=Test (pi)', '--model=glm-5.3-flash', '--thinking=high'],
         $root,
         [],
         ['date.timezone' => 'Asia/Novosibirsk'],
@@ -87,7 +87,7 @@ test('timestamp: create renders labeled UTC under a non-UTC child ini (e2e)', fu
     expectMatches('/^\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2} UTC \(\d{1,10}\)$/', (string) frontMatterField($file, 'created'), 'created must be labeled UTC even when the child ini sets Asia/Novosibirsk');
 
     $body = file_get_contents($file) ?: '';
-    expectMatches('/^\| \d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2} UTC \(\d{1,10}\) \| Test \(pi\) \| Создание задачи \|$/m', $body, 'history row must be labeled UTC even when the child ini sets Asia/Novosibirsk');
+    expectMatches('/^\| \d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2} UTC \(\d{1,10}\) \| Test \(pi@glm-5.3-flash~high\) \| Создание задачи \|$/m', $body, 'history row must be labeled UTC even when the child ini sets Asia/Novosibirsk');
 
     [$code, $out, $err] = Fixture::runBin('todo-md', ['validate', $root]);
     expectEquals(0, $code, "board with stamps written under a non-UTC ini must validate\n$out$err");

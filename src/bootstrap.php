@@ -129,11 +129,19 @@ function cli_transition(array $args, string $status, string $verb): void
 
 function transitionHelp(string $verb, string $status): string
 {
+    $isStart     = $verb === 'start';
+    $assigneeReq = $isStart
+        ? "required for 'start'"
+        : 'optional; re-records the assignee when given';
+    $modelReq    = $isStart
+        ? "Required for 'start' and whenever --assignee is re-recorded."
+        : 'Required whenever --assignee is re-recorded.';
+
     return <<<TXT
 todo-md $verb — move a task/epic to status `$status`.
 
 Usage:
-  php vendor/bin/todo-md $verb <ID> [--assignee=<role>]
+  php vendor/bin/todo-md $verb <ID> [--assignee=<role> --model=<id> --thinking=<lvl>]
 
 Atomically sets `status: $status`, moves the file to the canonical folder,
 rewrites relative markdown links (outbound in the moved file + inbound in
@@ -141,11 +149,11 @@ referencing files), and validates. On validation failure all changes are
 rolled back.
 
 Options:
-  --assignee=<role>  Assignee role (required for 'start'); on any other
-                     transition re-records the assignee when given.
+  --assignee=<role>  Assignee role ($assigneeReq).
   --model=<id>       Model for the assignee (e.g. glm-5.3-flash); appends
-                     `@модель` to `Роль (агент)`.
-  --thinking=<lvl>   Thinking level after --model (e.g. high); requires --model.
+                     `@модель` to `Роль (агент)`. $modelReq
+  --thinking=<lvl>   Thinking level after --model (e.g. high); required
+                     alongside --model (see MODELS.md).
   --help             Show this help.
 
 TXT;
@@ -208,7 +216,7 @@ function createHelp(): string
 todo-md create — create a new task or epic.
 
 Usage:
-  php vendor/bin/todo-md create <ID> --type=<type> --author=<role> [options]
+  php vendor/bin/todo-md create <ID> --type=<type> --author=<role> --model=<id> --thinking=<lvl> [options]
 
 ID format:
   TASK-<category>-<name>  → task  (--type required)
@@ -225,8 +233,9 @@ Options:
   --epic=<EPIC-ID>     Epic this task belongs to.
   --depends-on=<ids>   Comma-separated plain IDs.
   --model=<id>         Model for the author (e.g. glm-5.3-flash); appends
-                       `@модель` to `Роль (агент)`.
-  --thinking=<lvl>     Thinking level after --model (e.g. high); requires --model.
+                       `@модель` to `Роль (агент)`. Required.
+  --thinking=<lvl>     Thinking level after --model (e.g. high); required
+                       alongside --model (see MODELS.md).
   --help               Show this help.
 
 TXT;
