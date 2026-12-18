@@ -3,7 +3,7 @@ type: feat
 created: 2026-12-18 05:13:46 UTC (1797570826)
 due: 
 started: 2026-12-18 05:14:16 UTC (1797570856)
-completed: 
+completed: 2026-12-18 05:29:32 UTC (1797571772)
 cancelled: 
 value: V2
 complexity: C2
@@ -19,8 +19,8 @@ reviewer:
 approver: 
 informed: []
 branch: task/cli-model-thinking-required
-pr: 
-status: in_progress
+pr: https://github.com/prikotov/todo-md/pull/68
+status: done
 ---
 
 # TASK-cli-model-thinking-required: Обязательные ключи --model и --thinking в create/start
@@ -108,3 +108,4 @@ make check
 | :--- | :--- | :--- |
 | 2026-12-18 05:13:46 UTC (1797570826) | Тимлид Алекс (pi@glm-5.3-flash~high) | Создание задачи |
 | 2026-12-18 05:20:36 UTC (1797571236) | Бэкендер Тони (pi@glm-5.3-flash~high) | Реализация: ключи --model/--thinking обязательны в create и start, переходы с --assignee требуют те же ключи, ключи без --assignee — ошибка; валидатор и легаси не тронуты; тесты (180 OK) и документация синхронизированы |
+| 2026-12-18 05:29:32 UTC (1797571772) | Тимлид Алекс (pi@glm-5.3-flash~high) | Завершение: PR #68 создан и слит в master после подтверждения владельца |
