@@ -11,6 +11,7 @@ test('create: task skeleton validates', function (): void {
     $root = Fixture::board([]);
     [$code, $out, $err] = Fixture::runBin('todo-md', ['create', 
         'TASK-create-test', '--author=Test (pi)', '--root=' . $root, '--type=feat', '--title=Create Test',
+        '--model=glm-5.3-flash', '--thinking=high',
     ]);
     expectEquals(0, $code, "create should succeed\n$err");
     expectContains('created', $out, 'success message');
@@ -30,6 +31,7 @@ test('create: epic skeleton validates', function (): void {
     $root = Fixture::board([]);
     [$code, $out, $err] = Fixture::runBin('todo-md', ['create', 
         'EPIC-create-epic', '--author=Test (pi)', '--root=' . $root, '--title=Create Epic',
+        '--model=glm-5.3-flash', '--thinking=high',
     ]);
     expectEquals(0, $code, "epic create should succeed\n$err");
 
@@ -43,6 +45,7 @@ test('create: collision rejected', function (): void {
     ]);
     [$code, $stdout, $stderr] = Fixture::runBin('todo-md', ['create', 
         'TASK-dup-id', '--author=Test (pi)', '--root=' . $root, '--type=feat',
+        '--model=glm-5.3-flash', '--thinking=high',
     ]);
     expectEquals(1, $code, 'collision should fail');
     expectContains('already exists', $stderr, 'collision message');
@@ -53,6 +56,7 @@ test('create: bad ID rejected', function (): void {
     foreach (['BadID', 'TASK_Bad', 'task-lower', 'TASK-UPPER'] as $badId) {
         [$code] = Fixture::runBin('todo-md', ['create', 
             $badId, '--author=Test (pi)', '--root=' . $root, '--type=feat',
+            '--model=glm-5.3-flash', '--thinking=high',
         ]);
         expectEquals(1, $code, "should reject bad ID: $badId");
     }
@@ -62,6 +66,7 @@ test('create: missing type rejected for tasks', function (): void {
     $root = Fixture::board([]);
     [$code, $stdout, $stderr] = Fixture::runBin('todo-md', ['create', 
         'TASK-no-type', '--author=Test (pi)', '--root=' . $root,
+        '--model=glm-5.3-flash', '--thinking=high',
     ]);
     expectEquals(1, $code, 'missing type should fail');
     expectContains('--type is required', $stderr, 'missing type message');
@@ -71,6 +76,7 @@ test('create: backlog status places in backlog/', function (): void {
     $root = Fixture::board([]);
     Fixture::runBin('todo-md', ['create', 
         'TASK-bl-create', '--author=Test (pi)', '--root=' . $root, '--type=feat', '--status=backlog',
+        '--model=glm-5.3-flash', '--thinking=high',
     ]);
     expectFileExists("$root/todo/backlog/TASK-bl-create.todo.md", 'should be in backlog/');
 
@@ -82,6 +88,7 @@ test('create: custom metadata applied', function (): void {
     $root = Fixture::board([]);
     Fixture::runBin('todo-md', ['create', 
         'TASK-meta-test', '--author=Test (pi)', '--root=' . $root, '--type=fix',
+        '--model=glm-5.3-flash', '--thinking=high',
         '--value=V3', '--complexity=C4', '--priority=P0',
     ]);
     $file = "$root/todo/TASK-meta-test.todo.md";
@@ -105,30 +112,32 @@ test('create: --model and --thinking enrich a bare author', function (): void {
     expectContains('Тест (pi@glm-5.3-flash~high)', (string) file_get_contents($file), 'change history uses enriched author');
 });
 
-test('create: --model without --thinking appends the model only', function (): void {
+test('create: --model without --thinking fails', function (): void {
     $root = Fixture::board([]);
     [$code, , $err] = Fixture::runBin('todo-md', [
         'create', 'TASK-key-model-only', '--author=Тест (pi)', '--root=' . $root, '--type=feat',
         '--model=glm-5.3-flash',
     ]);
-    expectEquals(0, $code, "create should succeed\n$err");
-    expectEquals('Тест (pi@glm-5.3-flash)', frontMatterField("$root/todo/TASK-key-model-only.todo.md", 'author'), 'model without level');
+    expectEquals(1, $code, 'model without thinking should fail');
+    expectContains('--thinking=<уровень> is required', $err, 'message');
+    expectFileMissing("$root/todo/TASK-key-model-only.todo.md", 'file not created');
 });
 
-test('create: without keys the author is untouched even with harness env set', function (): void {
+test('create: without keys fails even with harness env set', function (): void {
     $root = Fixture::board([]);
     [$code, , $err] = Fixture::runBin('todo-md', [
         'create', 'TASK-key-raw', '--author=Тест (pi)', '--root=' . $root, '--type=feat',
     ], null, ['PI_MODEL' => 'glm-5.3-flash', 'PI_REASONING_LEVEL' => 'high']);
-    expectEquals(0, $code, "create should succeed\n$err");
-    expectEquals('Тест (pi)', frontMatterField("$root/todo/TASK-key-raw.todo.md", 'author'), 'env must be ignored');
+    expectEquals(1, $code, 'missing --model must fail the create');
+    expectContains('--model=<модель> is required', $err, 'message');
+    expectFileMissing("$root/todo/TASK-key-raw.todo.md", 'file not created');
 });
 
 test('create: --model is rejected when the author already carries a model', function (): void {
     $root = Fixture::board([]);
     [$code, , $err] = Fixture::runBin('todo-md', [
         'create', 'TASK-key-conflict', '--author=Тест (pi@k3.1-pro~low)', '--root=' . $root, '--type=feat',
-        '--model=glm-5.3-flash',
+        '--model=glm-5.3-flash', '--thinking=high',
     ]);
     expectEquals(1, $code, 'conflicting --model should fail');
     expectContains('already carries a model', $err, 'conflict message');
@@ -141,14 +150,15 @@ test('create: --thinking without --model fails', function (): void {
         '--thinking=high',
     ]);
     expectEquals(1, $code, '--thinking without --model should fail');
-    expectContains('--thinking requires --model', $err, 'message');
+    expectContains('--model=<модель> is required', $err, 'the missing-model check fires first');
+    expectFileMissing("$root/todo/TASK-key-level-only.todo.md", 'file not created');
 });
 
 test('create: malformed --model fails', function (): void {
     $root = Fixture::board([]);
     [$code, , $err] = Fixture::runBin('todo-md', [
         'create', 'TASK-key-bad-model', '--author=Тест (pi)', '--root=' . $root, '--type=feat',
-        '--model=GLM 5.3',
+        '--model=GLM 5.3', '--thinking=high',
     ]);
     expectEquals(1, $code, 'malformed --model should fail');
     expectContains('--model must be a lowercase id', $err, 'message');
@@ -159,7 +169,7 @@ test('create: --model outside the project models list fails', function (): void 
     file_put_contents($root . '/.todo-md.php', '<?php declare(strict_types=1); return ["models" => ["glm-5.3-flash"]];');
     [$code, , $err] = Fixture::runBin('todo-md', [
         'create', 'TASK-key-unknown-model', '--author=Тест (pi)', '--root=' . $root, '--type=feat',
-        '--model=k3.1-pro',
+        '--model=k3.1-pro', '--thinking=high',
     ]);
     expectEquals(1, $code, 'unknown model should fail');
     expectContains('not in the project models list', $err, 'message');
@@ -190,7 +200,7 @@ test('create: malformed participant with keys fails', function (): void {
     $root = Fixture::board([]);
     [$code, , $err] = Fixture::runBin('todo-md', [
         'create', 'TASK-key-bad-participant', '--author=Тест', '--root=' . $root, '--type=feat',
-        '--model=glm-5.3-flash',
+        '--model=glm-5.3-flash', '--thinking=high',
     ]);
     expectEquals(1, $code, 'bare role without agent should fail with keys');
     expectContains('expected `Роль (агент)`', $err, 'message');

@@ -209,6 +209,27 @@ final class Board
     }
 
     /**
+     * A recorded participant must carry the model and the thinking level:
+     * explicit `--model` / `--thinking` keys are required, so a bare
+     * `Роль (агент)` cannot be written from the CLI (owner directive
+     * 2026-12-18; mirrors the `history` requirement). Legacy files with
+     * bare participants stay valid — the validator is unchanged.
+     *
+     * @throws BoardException
+     */
+    private static function assertParticipantKeys(string $participant, string $model, string $thinking): void
+    {
+        if ($model === '') {
+            throw new BoardException(
+                "--model=<модель> is required — the participant `$participant` records who did the work and on which model (see MODELS.md)",
+            );
+        }
+        if ($thinking === '') {
+            throw new BoardException("--thinking=<уровень> is required for `$participant` (e.g. high)");
+        }
+    }
+
+    /**
      * @param array{roles: list<string>, agents: list<string>, models: list<string>, thinking_levels: list<string>, strict: bool} $config
      * @param list<string> $levels
      */
@@ -527,6 +548,25 @@ final class Board
             }
         }
 
+        // A recorded participant must carry the model and the thinking level
+        // (owner directive 2026-12-18, mirrors the `history` requirement):
+        // `in_progress` always records the assignee; other statuses record it
+        // only when --assignee is passed. Keys without an assignee are a
+        // silent no-op today — make that an explicit error instead.
+        $assignee = trim((string) ($opts['assignee'] ?? ''));
+        $model    = trim((string) ($opts['model'] ?? ''));
+        $thinking = trim((string) ($opts['thinking'] ?? ''));
+
+        if ($newStatus === 'in_progress' && $assignee === '') {
+            throw new BoardException('--assignee=<role> is required when moving to in_progress — the record captures who does the work');
+        }
+
+        if ($assignee !== '') {
+            self::assertParticipantKeys($assignee, $model, $thinking);
+        } elseif ($model !== '' || $thinking !== '') {
+            throw new BoardException('--model/--thinking apply to --assignee — pass --assignee=<role> or drop the keys');
+        }
+
         // ── Compute new content ──────────────────────────────────────────────
         $newContent = $content;
         $newContent = self::setFieldInContent($newContent, 'status', $newStatus);
@@ -620,6 +660,14 @@ final class Board
         if (!in_array($status, Parser::STATUSES, true)) {
             throw new BoardException("unknown status: $status");
         }
+
+        // The author is a recorded participant: model and thinking keys are
+        // required (owner directive 2026-12-18; mirrors `history` and `start`).
+        self::assertParticipantKeys(
+            (string) ($opts['author'] ?? ''),
+            trim((string) ($opts['model'] ?? '')),
+            trim((string) ($opts['thinking'] ?? '')),
+        );
 
         $title = $opts['title'] ?? self::defaultTitle($id);
 

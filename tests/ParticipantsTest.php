@@ -19,7 +19,7 @@ foreach (['task', 'epic'] as $kind) {
     test("participants: $kind creation emits optional fields", function () use ($kind): void {
         $root = Fixture::boardWithRealDocs();
         $id = strtoupper($kind) . '-participants';
-        $args = ['create', $id, '--author=Test (pi)', '--title=Participants'];
+        $args = ['create', $id, '--author=Test (pi)', '--title=Participants', '--model=glm-5.3-flash', '--thinking=high'];
         if ($kind === 'task') {
             $args[] = '--type=feat';
         }

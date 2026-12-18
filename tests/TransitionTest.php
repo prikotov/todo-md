@@ -13,7 +13,7 @@ test('transition: start sets in_progress + started date', function (): void {
     $root = Fixture::board([
         'todo/TASK-tr-start.todo.md' => Fixture::taskFile('TASK-tr-start', 'Start'),
     ]);
-    [$code, $out, $err] = Fixture::runBin('todo-md', ['start', 'TASK-tr-start', '--assignee=Test (pi)', '--root=' . $root]);
+    [$code, $out, $err] = Fixture::runBin('todo-md', ['start', 'TASK-tr-start', '--assignee=Test (pi)', '--root=' . $root, '--model=glm-5.3-flash', '--thinking=high']);
     expectEquals(0, $code, "start should succeed\n$err");
 
     $file = "$root/todo/TASK-tr-start.todo.md";
@@ -93,11 +93,11 @@ test('transition: review with --assignee replaces previous assignee', function (
         ]),
     ]);
     [$code, $out, $err] = Fixture::runBin('todo-md', [
-        'review', 'TASK-as-rev', '--assignee=Аналитик (pi)', '--root=' . $root,
+        'review', 'TASK-as-rev', '--assignee=Аналитик (pi)', '--root=' . $root, '--model=glm-5.3-flash', '--thinking=high',
     ]);
     expectEquals(0, $code, "review with --assignee should succeed\n$err");
     expectEquals(
-        'Аналитик (pi)',
+        'Аналитик (pi@glm-5.3-flash~high)',
         frontMatterField("$root/todo/TASK-as-rev.todo.md", 'assignee'),
         'assignee replaced',
     );
@@ -124,35 +124,35 @@ test('transition: cancel and backlog record --assignee', function (): void {
         'todo/TASK-as-bl.todo.md'  => Fixture::taskFile('TASK-as-bl', 'Bl'),
     ]);
     [$code, , $err] = Fixture::runBin('todo-md', [
-        'cancel', 'TASK-as-cxl', '--assignee=Тимлид (pi)', '--root=' . $root,
+        'cancel', 'TASK-as-cxl', '--assignee=Тимлид (pi)', '--root=' . $root, '--model=glm-5.3-flash', '--thinking=high',
     ]);
     expectEquals(0, $code, "cancel with --assignee should succeed\n$err");
     expectEquals(
-        'Тимлид (pi)',
+        'Тимлид (pi@glm-5.3-flash~high)',
         frontMatterField("$root/todo/cancelled/TASK-as-cxl.todo.md", 'assignee'),
         'assignee recorded on cancel',
     );
 
     [$code, , $err] = Fixture::runBin('todo-md', [
-        'backlog', 'TASK-as-bl', '--assignee=Аналитик (pi)', '--root=' . $root,
+        'backlog', 'TASK-as-bl', '--assignee=Аналитик (pi)', '--root=' . $root, '--model=glm-5.3-flash', '--thinking=high',
     ]);
     expectEquals(0, $code, "backlog with --assignee should succeed\n$err");
     expectEquals(
-        'Аналитик (pi)',
+        'Аналитик (pi@glm-5.3-flash~high)',
         frontMatterField("$root/todo/backlog/TASK-as-bl.todo.md", 'assignee'),
         'assignee recorded on backlog',
     );
 });
 
-test('transition: failed assignee recording aborts the transition', function (): void {
+test('transition: assignee recording failure aborts the transition', function (): void {
     $root = Fixture::board([
         'todo/TASK-as-fail.todo.md' => Fixture::taskFile('TASK-as-fail', 'Fail'),
     ]);
     [$code, , $err] = Fixture::runBin('todo-md', [
-        'review', 'TASK-as-fail', '--assignee=Test (pi)', '--thinking=high', '--root=' . $root,
+        'review', 'TASK-as-fail', '--assignee=Test', '--model=glm-5.3-flash', '--thinking=high', '--root=' . $root,
     ]);
     expectEquals(1, $code, 'assignee recording failure must fail the command');
-    expectContains('--thinking requires --model', $err, 'withModel error surfaced');
+    expectContains('expected `Роль (агент)`', $err, 'withModel error surfaced');
     expectEquals('todo', frontMatterField("$root/todo/TASK-as-fail.todo.md", 'status'), 'status unchanged');
 });
 
@@ -161,7 +161,7 @@ test('transition: reverse move done → start brings back to todo/', function ()
         'todo/TASK-tr-rev2.todo.md' => Fixture::taskFile('TASK-tr-rev2', 'Rev2'),
     ]);
     Fixture::runBin('todo-md', ['done', 'TASK-tr-rev2', '--root=' . $root]);
-    Fixture::runBin('todo-md', ['start', 'TASK-tr-rev2', '--assignee=Test (pi)', '--root=' . $root]);
+    Fixture::runBin('todo-md', ['start', 'TASK-tr-rev2', '--assignee=Test (pi)', '--root=' . $root, '--model=glm-5.3-flash', '--thinking=high']);
 
     expectFileExists("$root/todo/TASK-tr-rev2.todo.md", 'back in todo/');
     expectFileMissing("$root/todo/done/TASK-tr-rev2.todo.md", 'gone from done/');
@@ -170,7 +170,7 @@ test('transition: reverse move done → start brings back to todo/', function ()
 
 test('transition: not found fails', function (): void {
     $root = Fixture::board([]);
-    [$code, $stdout, $stderr] = Fixture::runBin('todo-md', ['start', 'TASK-ghost', '--assignee=Test (pi)', '--root=' . $root]);
+    [$code, $stdout, $stderr] = Fixture::runBin('todo-md', ['start', 'TASK-ghost', '--assignee=Test (pi)', '--root=' . $root, '--model=glm-5.3-flash', '--thinking=high']);
     expectEquals(1, $code, 'should fail');
     expectContains('not found', $stderr, 'error message');
 });
@@ -220,7 +220,7 @@ test('links: outbound rebased when moving shallower', function (): void {
     makeRef($root);
     injectLink($root, 'todo/done/TASK-out-link2.todo.md', '- [ref](../../docs/ref.md)');
 
-    Fixture::runBin('todo-md', ['start', 'TASK-out-link2', '--assignee=Test (pi)', '--root=' . $root]);
+    Fixture::runBin('todo-md', ['start', 'TASK-out-link2', '--assignee=Test (pi)', '--root=' . $root, '--model=glm-5.3-flash', '--thinking=high']);
 
     $content = file_get_contents("$root/todo/TASK-out-link2.todo.md");
     expectContains('](../docs/ref.md)', $content, 'outbound link rebased one level shallower');
@@ -248,7 +248,7 @@ test('links: inbound updated on reverse move', function (): void {
     injectLink($root, 'todo/EPIC-inb-rev.todo.md', '- [ ] [TASK-inb-rev](TASK-inb-rev.todo.md)');
 
     Fixture::runBin('todo-md', ['done', 'TASK-inb-rev', '--root=' . $root]);
-    Fixture::runBin('todo-md', ['start', 'TASK-inb-rev', '--assignee=Test (pi)', '--root=' . $root]);
+    Fixture::runBin('todo-md', ['start', 'TASK-inb-rev', '--assignee=Test (pi)', '--root=' . $root, '--model=glm-5.3-flash', '--thinking=high']);
 
     $epicAfter = file_get_contents("$root/todo/EPIC-inb-rev.todo.md");
     expectContains('](TASK-inb-rev.todo.md)', $epicAfter, 'inbound link restored');
@@ -407,15 +407,17 @@ test('transition: start --model/--thinking enrich the assignee', function (): vo
     expectEquals('Тест (pi@glm-5.3-flash~max)', frontMatterField("$root/todo/TASK-tr-key.todo.md", 'assignee'), 'assignee enriched');
 });
 
-test('transition: start without keys keeps the assignee even with harness env set', function (): void {
+test('transition: start without keys fails even with harness env set', function (): void {
     $root = Fixture::board([
         'todo/TASK-tr-key-raw.todo.md' => Fixture::taskFile('TASK-tr-key-raw', 'Key raw'),
     ]);
     [$code, , $err] = Fixture::runBin('todo-md', [
         'start', 'TASK-tr-key-raw', '--assignee=Тест (pi)', '--root=' . $root,
     ], null, ['PI_MODEL' => 'glm-5.3-flash', 'PI_REASONING_LEVEL' => 'max']);
-    expectEquals(0, $code, "start should succeed\n$err");
-    expectEquals('Тест (pi)', frontMatterField("$root/todo/TASK-tr-key-raw.todo.md", 'assignee'), 'env must be ignored');
+    expectEquals(1, $code, 'missing --model must fail the start');
+    expectContains('--model=<модель> is required', $err, 'message');
+    expectEquals('todo', frontMatterField("$root/todo/TASK-tr-key-raw.todo.md", 'status'), 'failed start must not change status');
+    expectEquals('Test (pi)', frontMatterField("$root/todo/TASK-tr-key-raw.todo.md", 'assignee'), 'assignee untouched');
 });
 
 test('transition: start --thinking without --model fails', function (): void {
@@ -426,6 +428,44 @@ test('transition: start --thinking without --model fails', function (): void {
         'start', 'TASK-tr-key-level', '--assignee=Тест (pi)', '--root=' . $root, '--thinking=high',
     ]);
     expectEquals(1, $code, '--thinking without --model should fail');
-    expectContains('--thinking requires --model', $err, 'message');
+    expectContains('--model=<модель> is required', $err, 'the missing-model check fires first');
     expectEquals('todo', frontMatterField("$root/todo/TASK-tr-key-level.todo.md", 'status'), 'failed start must not change status');
+});
+
+// ── Required keys on recorded participants (owner directive 2026-12-18) ─────
+
+test('transition: review --assignee without keys fails', function (): void {
+    $root = Fixture::board([
+        'todo/TASK-tr-nk.todo.md' => Fixture::taskFile('TASK-tr-nk', 'No keys'),
+    ]);
+    [$code, , $err] = Fixture::runBin('todo-md', [
+        'review', 'TASK-tr-nk', '--assignee=Тест (pi)', '--root=' . $root,
+    ]);
+    expectEquals(1, $code, 'assignee without --model must fail');
+    expectContains('--model=<модель> is required', $err, 'message');
+    expectEquals('todo', frontMatterField("$root/todo/TASK-tr-nk.todo.md", 'status'), 'status unchanged');
+});
+
+test('transition: review --model/--thinking without --assignee fails', function (): void {
+    $root = Fixture::board([
+        'todo/TASK-tr-nk2.todo.md' => Fixture::taskFile('TASK-tr-nk2', 'No assignee'),
+    ]);
+    [$code, , $err] = Fixture::runBin('todo-md', [
+        'review', 'TASK-tr-nk2', '--root=' . $root, '--model=glm-5.3-flash', '--thinking=high',
+    ]);
+    expectEquals(1, $code, 'keys without --assignee must not be a silent no-op');
+    expectContains('--model/--thinking apply to --assignee', $err, 'message');
+    expectEquals('todo', frontMatterField("$root/todo/TASK-tr-nk2.todo.md", 'status'), 'status unchanged');
+});
+
+test('transition: set status=in_progress without assignee fails', function (): void {
+    $root = Fixture::board([
+        'todo/TASK-tr-nk3.todo.md' => Fixture::taskFile('TASK-tr-nk3', 'Set path'),
+    ]);
+    [$code, , $err] = Fixture::runBin('todo-md', [
+        'set', 'TASK-tr-nk3', 'status=in_progress', '--root=' . $root,
+    ]);
+    expectEquals(1, $code, 'set status=in_progress follows the same rule as start');
+    expectContains('--assignee=<role> is required when moving to in_progress', $err, 'message');
+    expectEquals('todo', frontMatterField("$root/todo/TASK-tr-nk3.todo.md", 'status'), 'status unchanged');
 });
